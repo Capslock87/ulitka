@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Задача об улитке</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Настройка Tailwind (цвета под природу) -->
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              forest: {
+                50: "#f4faf4",
+                100: "#dff3e3",
+                200: "#bfe7c7",
+                300: "#94d5a3",
+                400: "#64bc7a",
+                500: "#3b9b55",
+                600: "#2c7b43",
+                700: "#245f37",
+                800: "#1f4c2f",
+                900: "#173424",
+              },
+              wood: {
+                100: "#f9f2e9",
+                200: "#ecd8bd",
+                300: "#dfbf92",
+                400: "#c79a5e",
+                500: "#a9783e",
+                600: "#86592c",
+              },
+            },
+            fontFamily: {
+              sans: ["Inter", "system-ui", "sans-serif"],
+            },
+          },
+        },
+      };
+    </script>
+
+    <!-- Шрифт Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      body {
+        font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", sans-serif;
+      }
+
+      /* Плавное появление блока результата */
+      .fade-hidden {
+        opacity: 0;
+        transform: translateY(8px);
+        pointer-events: none;
+      }
+      .fade-visible {
+        opacity: 1;
+        transform: translateY(0);
+        pointer-events: auto;
+        transition: opacity 0.4s ease, transform 0.4s ease;
+      }
+
+      /* Анимация улитки по столбу */
+      .snail-column {
+        position: relative;
+        width: 80px;
+        max-width: 22vw;
+        border-radius: 999px;
+        overflow: hidden;
+        background: linear-gradient(to bottom, #fef7ec, #d7b58a);
+        box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.05),
+          0 10px 25px rgba(0, 0, 0, 0.2);
+      }
+
+      .snail-column-inner {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        width: 100%;
+        background: linear-gradient(to top, #bbdefa, #e8f4ff);
+        transform-origin: bottom center;
+        transition: height 0.7s ease;
+      }
+
+      .snail {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 40px;
+        max-width: 14vw;
+        aspect-ratio: 1 / 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: bottom 0.7s ease;
+      }
+
+      .snail-body {
+        position: relative;
+        width: 100%;
+        height: 100%;
+      }
+
+      .snail-shell {
+        position: absolute;
+        width: 70%;
+        height: 70%;
+        border-radius: 999px;
+        background: radial-gradient(circle at 30% 30%, #ffe9b7, #e0a552);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.25);
+        left: 20%;
+        top: 15%;
+      }
+
+      .snail-shell::after {
+        content: "";
+        position: absolute;
+        inset: 18%;
+        border-radius: inherit;
+        border: 2px solid rgba(255, 255, 255, 0.6);
+        opacity: 0.7;
+      }
+
+      .snail-head {
+        position: absolute;
+        width: 45%;
+        height: 30%;
+        border-radius: 50% 50% 45% 45%;
+        background: #f5e0b8;
+        left: -5%;
+        top: 40%;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+      }
+
+      .snail-eye {
+        position: absolute;
+        width: 18%;
+        height: 35%;
+        border-radius: 999px;
+        background: #f5e0b8;
+        top: -20%;
+        box-shadow: 0 2px 3px rgba(0, 0, 0, 0.15);
+      }
+      .snail-eye::after {
+        content: "";
+        position: absolute;
+        inset: 28% 25% 25% 25%;
+        border-radius: 999px;
+        background: #111827;
+      }
+      .snail-eye.left {
+        left: 10%;
+      }
+      .snail-eye.right {
+        right: 18%;
+      }
+
+      .snail-mouth {
+        position: absolute;
+        width: 30%;
+        height: 26%;
+        border-bottom-left-radius: 999px;
+        border-bottom-right-radius: 999px;
+        border: 2px solid rgba(107, 46, 16, 0.6);
+        border-top: none;
+        left: 38%;
+        top: 58%;
+      }
+
+      .snail-trail {
+        position: absolute;
+        left: 8%;
+        bottom: 0;
+        width: 84%;
+        height: 12%;
+        border-radius: 999px;
+        background: rgba(190, 230, 240, 0.7);
+        filter: blur(3px);
+      }
+
+      .snail-bounce {
+        animation: snail-bounce 2.2s ease-in-out infinite;
+        transform-origin: 50% 100%;
+      }
+
+      @keyframes snail-bounce {
+        0% {
+          transform: translateX(-50%) translateY(0);
+        }
+        40% {
+          transform: translateX(-50%) translateY(-2px);
+        }
+        70% {
+          transform: translateX(-50%) translateY(0);
+        }
+        100% {
+          transform: translateX(-50%) translateY(0);
+        }
+      }
+
+      /* Фон страницы: мягкий градиент и текстурные пятна */
+      .bg-layer {
+        background: radial-gradient(
+            circle at 10% 10%,
+            rgba(182, 225, 175, 0.9),
+            transparent 65%
+          ),
+          radial-gradient(
+            circle at 80% 0%,
+            rgba(236, 226, 188, 0.8),
+            transparent 60%
+          ),
+          radial-gradient(
+            circle at 0% 100%,
+            rgba(183, 148, 111, 0.8),
+            transparent 55%
+          ),
+          linear-gradient(135deg, #e4f3e4, #f9f3e8);
+      }
+
+      @media (max-width: 640px) {
+        .snail-column {
+          width: 64px;
+        }
+        .snail {
+          width: 34px;
+        }
+      }
+    </style>
+  </head>
+  <body
+    class="min-h-screen bg-layer flex items-center justify-center px-4 py-8 sm:py-10"
+  >
+    <div class="w-full max-w-5xl mx-auto">
+      <!-- Верхний блок с заголовком -->
+      <header class="mb-8 sm:mb-10 text-center">
+        <div
+          class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-forest-50/80 border border-forest-100 shadow-sm backdrop-blur"
+        >
+          <span class="inline-block w-2 h-2 rounded-full bg-forest-500"></span>
+          <span class="text-xs sm:text-sm font-medium text-forest-800"
+            >Задача об улитке — интерактивное решение</span
+          >
+        </div>
+        <h1
+          class="mt-4 text-2xl sm:text-3xl md:text-4xl font-semibold text-forest-900 tracking-tight"
+        >
+          За сколько дней улитка долезет до вершины?
+        </h1>
+        <p
+          class="mt-2 text-sm sm:text-base text-forest-800/80 max-w-2xl mx-auto"
+        >
+          Введите параметры столба и скорости движения улитки. Алгоритм учтёт,
+          что
+          <span class="font-semibold"
+            >если улитка достигает вершины днём, она больше не сползает
+            ночью</span
+          >.
+        </p>
+      </header>
+
+      <!-- Основной блок: форма + визуализация -->
+      <main
+        class="grid lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-6 lg:gap-8 items-stretch"
+      >
+        <!-- Карточка формы -->
+        <section
+          class="bg-white/90 backdrop-blur rounded-3xl shadow-xl shadow-forest-900/10 border border-forest-100 px-5 sm:px-7 md:px-9 py-6 sm:py-8 flex flex-col"
+        >
+          <h2
+            class="text-lg sm:text-xl font-semibold text-forest-900 mb-4 flex items-center gap-2"
+          >
+            <span
+              class="inline-flex h-9 w-9 items-center justify-center rounded-2xl bg-forest-50 text-forest-700"
+            >
+              🐌
+            </span>
+            Введите данные
+          </h2>
+
+          <form
+            id="snailForm"
+            class="space-y-4 sm:space-y-5 flex-1 flex flex-col justify-between"
+          >
+            <div class="grid sm:grid-cols-2 gap-4 sm:gap-5">
+              <!-- Высота столба -->
+              <div>
+                <label
+                  for="heightInput"
+                  class="block text-sm font-medium text-forest-900 mb-1.5"
+                >
+                  Высота столба
+                </label>
+                <div class="relative">
+                  <input
+                    id="heightInput"
+                    type="number"
+                    min="0"
+                    step="0.1"
+                    class="block w-full rounded-2xl border border-forest-100 bg-forest-50/60 px-3.5 py-2.5 pr-10 text-sm sm:text-base text-forest-900 placeholder:text-forest-800/40 shadow-sm focus:border-forest-400 focus:ring-2 focus:ring-forest-200 outline-none transition"
+                    placeholder="Например, 10"
+                    required
+                  />
+                  <span
+                    class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs sm:text-sm text-forest-800/70"
+                  >
+                    м
+                  </span>
+                </div>
+              </div>
+
+              <!-- Подъём за день -->
+              <div>
+                <label
+                  for="upInput"
+                  class="block text-sm font-medium text-forest-900 mb-1.5"
+                >
+                  Подъём за день
+                </label>
+                <div class="relative">
+                  <input
+                    id="upInput"
+                    type="number"
+                    min="0"
+                    step="0.1"
+                    class="block w-full rounded-2xl border border-forest-100 bg-forest-50/60 px-3.5 py-2.5 pr-10 text-sm sm:text-base text-forest-900 placeholder:text-forest-800/40 shadow-sm focus:border-forest-400 focus:ring-2 focus:ring-forest-200 outline-none transition"
+                    placeholder="Например, 3"
+                    required
+                  />
+                  <span
+                    class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs sm:text-sm text-forest-800/70"
+                  >
+                    м/день
+                  </span>
+                </div>
+              </div>
+
+              <!-- Спуск за ночь -->
+              <div>
+                <label
+                  for="downInput"
+                  class="block text-sm font-medium text-forest-900 mb-1.5"
+                >
+                  Спуск за ночь
+                </label>
+                <div class="relative">
+                  <input
+                    id="downInput"
+                    type="number"
+                    min="0"
+                    step="0.1"
+                    class="block w-full rounded-2xl border border-forest-100 bg-forest-50/60 px-3.5 py-2.5 pr-10 text-sm sm:text-base text-forest-900 placeholder:text-forest-800/40 shadow-sm focus:border-forest-400 focus:ring-2 focus:ring-forest-200 outline-none transition"
+                    placeholder="Например, 2"
+                    required
+                  />
+                  <span
+                    class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs sm:text-sm text-forest-800/70"
+                  >
+                    м/ночь
+                  </span>
+                </div>
+              </div>
+
+              <!-- Подсказка -->
+              <div
+                class="text-xs sm:text-sm text-forest-800/70 bg-forest-50/80 rounded-2xl border border-dashed border-forest-200 p-3 flex gap-2"
+              >
+                <span class="mt-0.5">💡</span>
+                <p>
+                  Учтём, что если за день улитка впервые достигла вершины, она
+                  <span class="font-semibold">не спускается ночью</span>.
+                </p>
+              </div>
+            </div>
+
+            <!-- Кнопка и возможная ошибка -->
+            <div
+              class="pt-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+            >
+              <button
+                type="submit"
+                id="calculateBtn"
+                class="inline-flex items-center justify-center gap-2 rounded-2xl bg-forest-600 px-5 sm:px-7 py-2.5 sm:py-3 text-sm sm:text-base font-semibold text-white shadow-lg shadow-forest-900/20 hover:bg-forest-700 active:bg-forest-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-forest-300 focus-visible:ring-offset-forest-50 transition transform hover:-translate-y-0.5 active:translate-y-0"
+              >
+                <span>Рассчитать</span>
+                <span class="text-lg">→</span>
+              </button>
+
+              <p
+                id="errorText"
+                class="text-xs sm:text-sm text-red-600 min-h-[1.25rem]"
+              ></p>
+            </div>
+          </form>
+
+          <!-- Блок результата -->
+          <section
+            id="resultBox"
+            class="mt-4 sm:mt-6 rounded-2xl border border-forest-100 bg-gradient-to-br from-forest-50/80 via-forest-50/90 to-wood-100/90 px-4 sm:px-5 py-3.5 sm:py-4 fade-hidden"
+          >
+            <div class="flex items-start gap-3">
+              <div
+                class="flex h-9 w-9 items-center justify-center rounded-2xl bg-forest-600 text-white shadow-sm"
+              >
+                📊
+              </div>
+              <div class="flex-1">
+                <p
+                  id="resultMain"
+                  class="text-sm sm:text-base font-semibold text-forest-900"
+                >
+                  <!-- Основной результат -->
+                </p>
+                <p
+                  id="resultDetails"
+                  class="mt-1.5 text-xs sm:text-sm text-forest-800/80"
+                >
+                  <!-- Детали расчёта -->
+                </p>
+              </div>
+            </div>
+          </section>
+        </section>
+
+        <!-- Визуализация: столб + улитка + прогресс -->
+        <aside
+          class="relative flex flex-col items-center justify-between gap-4 sm:gap-6"
+        >
+          <!-- Плашка с краткой памяткой -->
+          <div
+            class="w-full max-w-sm bg-white/80 backdrop-blur rounded-3xl border border-forest-100 px-4 py-3 shadow-md flex items-start gap-3"
+          >
+            <div class="mt-0.5 text-lg">📐</div>
+            <div class="text-xs sm:text-sm text-forest-900/85">
+              <p class="font-semibold">Формула количества дней:</p>
+              <p class="mt-0.5">
+                Если \( a \) — подъём за день, \( b \) — спуск за ночь, \( h \)
+                — высота столба:
+              </p>
+              <p class="mt-1">
+                Если \( a \ge h \) → ответ: 1 день.<br />
+                Иначе, если \( a \le b \) → улитка никогда не долезет.<br />
+                Иначе: \[ \text{дней} = \left\lceil \frac{h - a}{a - b}
+                \right\rceil + 1 \]
+              </p>
+            </div>
+          </div>
+
+          <!-- Столб с улиткой -->
+          <div class="w-full flex flex-col items-center gap-4 sm:gap-5">
+            <div class="relative flex items-end justify-center">
+              <div class="snail-column" style="height: 260px; max-height: 60vh">
+                <!-- Заполненная высота (прогресс) -->
+                <div
+                  id="columnFill"
+                  class="snail-column-inner"
+                  style="height: 20%"
+                ></div>
+
+                <!-- Улитка -->
+                <div id="snail" class="snail snail-bounce" style="bottom: 0%">
+                  <div class="snail-body">
+                    <div class="snail-shell"></div>
+                    <div class="snail-head">
+                      <div class="snail-eye left"></div>
+                      <div class="snail-eye right"></div>
+                      <div class="snail-mouth"></div>
+                    </div>
+                    <div class="snail-trail"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Прогресс-бар -->
+            <div class="w-full max-w-xs mx-auto">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs sm:text-sm font-medium text-forest-900">
+                  Прогресс подъёма
+                </span>
+                <span
+                  id="progressText"
+                  class="text-xs sm:text-sm text-forest-800/80"
+                >
+                  0%
+                </span>
+              </div>
+              <div
+                class="w-full h-2.5 rounded-full bg-forest-100 overflow-hidden"
+              >
+                <div
+                  id="progressBar"
+                  class="h-full rounded-full bg-gradient-to-r from-forest-400 via-forest-500 to-wood-400 shadow-inner transition-[width] duration-700 ease-out"
+                  style="width: 0%"
+                ></div>
+              </div>
+              <p
+                id="progressDays"
+                class="mt-1.5 text-[11px] sm:text-xs text-forest-800/75"
+              >
+                Введите данные, чтобы увидеть, насколько далеко заберётся
+                улитка.
+              </p>
+            </div>
+          </div>
+        </aside>
+      </main>
+    </div>
+
+    <script>
+      (function () {
+        const form = document.getElementById("snailForm");
+        const heightInput = document.getElementById("heightInput");
+        const upInput = document.getElementById("upInput");
+        const downInput = document.getElementById("downInput");
+        const errorText = document.getElementById("errorText");
+        const resultBox = document.getElementById("resultBox");
+        const resultMain = document.getElementById("resultMain");
+        const resultDetails = document.getElementById("resultDetails");
+        const columnFill = document.getElementById("columnFill");
+        const snail = document.getElementById("snail");
+        const progressBar = document.getElementById("progressBar");
+        const progressText = document.getElementById("progressText");
+        const progressDays = document.getElementById("progressDays");
+
+        let lastHeight = null;
+        let lastDays = null;
+
+        function showError(message) {
+          errorText.textContent = message || "";
+        }
+
+        function showResult() {
+          resultBox.classList.remove("fade-hidden");
+          // принудительно перерисовать, чтобы сработала анимация
+          // eslint-disable-next-line no-unused-expressions
+          resultBox.offsetHeight;
+          resultBox.classList.add("fade-visible");
+        }
+
+        function hideResult() {
+          resultBox.classList.remove("fade-visible");
+          resultBox.classList.add("fade-hidden");
+        }
+
+        function clamp(value, min, max) {
+          return Math.min(Math.max(value, min), max);
+        }
+
+        function updateVisualization(height, days, isImpossible) {
+          if (!height || height <= 0 || isImpossible) {
+            columnFill.style.height = "18%";
+            snail.style.bottom = "0%";
+            progressBar.style.width = "0%";
+            progressText.textContent = "0%";
+            progressDays.textContent =
+              "Введите высоту столба и расстояния, чтобы рассчитать путь улитки.";
+            return;
+          }
+
+          // Оценка дневного прогресса (приблизительно)
+          let dailyProgress;
+          const up = parseFloat(upInput.value);
+          if (!isFinite(up) || up <= 0) {
+            dailyProgress = height / days;
+          } else {
+            dailyProgress = up;
+          }
+
+          const approximateTotalClimbed = days * dailyProgress;
+          const percentOfHeight = clamp(
+            (height / Math.max(height, approximateTotalClimbed)) * 100,
+            0,
+            100
+          );
+
+          // Ограничиваем визуальную высоту 90%
+          const visualFillPercent = clamp(percentOfHeight, 10, 90);
+          columnFill.style.height = visualFillPercent + "%";
+
+          // Улитка: чуть выше заполненной части, но не за край
+          const snailBottom = clamp(visualFillPercent - 4, 0, 96);
+          snail.style.bottom = snailBottom + "%";
+
+          // Прогресс-бар: пусть 100% означает достижение вершины
+          const visualProgress = clamp((height / height) * 100, 0, 100);
+          progressBar.style.width = visualProgress + "%";
+          progressText.textContent = Math.round(visualProgress) + "%";
+
+          if (days === 1) {
+            progressDays.textContent =
+              "Улитка достигает вершины уже в первый день.";
+          } else {
+            progressDays.textContent =
+              "Улитка достигнет вершины примерно за " + days + " дн.";
+          }
+        }
+
+        form.addEventListener("submit", function (e) {
+          e.preventDefault();
+          showError("");
+          hideResult();
+
+          const h = parseFloat(heightInput.value.replace(",", "."));
+          const a = parseFloat(upInput.value.replace(",", "."));
+          const b = parseFloat(downInput.value.replace(",", "."));
+
+          if ([h, a, b].some((v) => isNaN(v))) {
+            showError("Пожалуйста, заполните все поля корректными числами.");
+            updateVisualization(null, null, true);
+            return;
+          }
+
+          if (h <= 0) {
+            showError("Высота столба должна быть больше нуля.");
+            updateVisualization(null, null, true);
+            return;
+          }
+          if (a <= 0) {
+            showError("Подъём за день должен быть положительным.");
+            updateVisualization(null, null, true);
+            return;
+          }
+          if (b < 0) {
+            showError("Спуск за ночь не может быть отрицательным.");
+            updateVisualization(null, null, true);
+            return;
+          }
+
+          // Логика задачи
+          let days;
+          let details = "";
+
+          if (a >= h) {
+            // Достигает вершины в первый же день
+            days = 1;
+            resultMain.textContent =
+              "Улитка достигнет вершины столба за 1 день.";
+            details =
+              "За первый день улитка поднимается на " +
+              a.toFixed(2).replace(/\.?0+$/, "") +
+              " м, что не меньше высоты столба " +
+              h.toFixed(2).replace(/\.?0+$/, "") +
+              " м. Ночью она уже не спускается.";
+          } else if (a <= b) {
+            // Никогда не заберётся
+            resultMain.textContent =
+              "Улитка никогда не заберётся на вершину при таких параметрах.";
+            details =
+              "За день улитка поднимается на " +
+              a.toFixed(2).replace(/\.?0+$/, "") +
+              " м, а за ночь спускается на " +
+              b.toFixed(2).replace(/\.?0+$/, "") +
+              " м. Суточный прогресс не положителен, поэтому высота " +
+              h.toFixed(2).replace(/\.?0+$/, "") +
+              " м никогда не будет достигнута.";
+            showResult();
+            updateVisualization(h, 0, true);
+            lastHeight = h;
+            lastDays = null;
+            return;
+          } else {
+            // Общий случай:
+            // дней = ceil((h - a) / (a - b)) + 1
+            const effectivePerDay = a - b;
+            const remainingBeforeLastDay = h - a;
+            const fullCycles = Math.ceil(
+              remainingBeforeLastDay / effectivePerDay
+            );
+            days = fullCycles + 1;
+
+            resultMain.textContent =
+              "Улитка достигнет вершины столба примерно за " + days + " дней.";
+
+            details =
+              "За каждый полный день улитка поднимается на " +
+              a.toFixed(2).replace(/\.?0+$/, "") +
+              " м и спускается ночью на " +
+              b.toFixed(2).replace(/\.?0+$/, "") +
+              " м, то есть чистый подъём составляет " +
+              effectivePerDay.toFixed(2).replace(/\.?0+$/, "") +
+              " м в сутки. " +
+              "До последнего дня ей нужно преодолеть " +
+              remainingBeforeLastDay.toFixed(2).replace(/\.?0+$/, "") +
+              " м, что занимает " +
+              fullCycles +
+              " полн. суток. На следующий день она достигает вершины и уже не спускается.";
+          }
+
+          resultDetails.textContent = details;
+          showResult();
+          updateVisualization(h, days, false);
+
+          lastHeight = h;
+          lastDays = days;
+        });
+
+        // Лёгкий reset визуала при изменении полей
+        [heightInput, upInput, downInput].forEach((input) => {
+          input.addEventListener("input", () => {
+            showError("");
+          });
+        });
+      })();
+    </script>
+  </body>
+</html>
+
